@@ -1,0 +1,5 @@
+__pycache__/ 
+insurance/ 
+data/ 
+.vscode/ 
+.env 
