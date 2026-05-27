@@ -1,0 +1,43 @@
+# Version control
+.git
+.gitignore
+.github
+
+# Python cache and environments
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv
+venv/
+ENV/
+env/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# IDE and editor
+.vscode
+.idea
+*.swp
+*.swo
+*.vscode
+.DS_Store
+
+# Testing
+.pytest_cache
+.coverage
+htmlcov/
+
+# Documentation
+*.md
+docs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Development
+.env
+.env.local
+verify_setup.*

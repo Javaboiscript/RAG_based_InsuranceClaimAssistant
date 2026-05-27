@@ -170,46 +170,39 @@ uvicorn api_server:app --host 0.0.0.0 --port 8000
 
 ### Docker Setup
 
-#### Quick Start with Docker Compose
+You can run the application either as a quick standalone runtime container from Docker Hub or orchestrate all services locally using Docker Compose.
+
+#### Option A: Running the Standalone Image from Docker Hub (Recommended)
+
+This method lets you pull the pre-built application image from Docker Hub and execute it instantly without handling local build files.
+
+**1. Prepare Your Environment File**
+Create a file named `.env` in your active working directory (`G:\AI\insurancetest`) and add your active system keys:
+
+```env
+GEMINI_API_KEY=your_actual_api_key_here
+NEO4J_URI=bolt://host.docker.internal:7687
+NEO4J_USERNAME=neo4j
+NEO4J_PASSWORD=your_secure_password
+HUGGINGFACEHUB_API_TOKEN=hf_your_token_here
+
+```
+**2. Pull the Image**
+Download the latest application image layers from the cloud registry:
 
 ```bash
-# 1. Configure environment (if needed)
-# Edit docker-compose.yml and set your API keys in environment variables
-# OR create a .env file with GOOGLE_API_KEY and HUGGINGFACEHUB_API_TOKEN
-
-# 2. Build and run all services
-docker-compose up -d
-
-# 3. Wait for Neo4j to be healthy (~10-15 seconds)
-docker-compose logs neo4j
-
-# 4. Access the application
-# Streamlit UI: http://localhost:8501
-# Neo4j Browser: http://localhost:7474
-# API (if running): http://localhost:8000/docs
+docker pull laxmanhuh/improved_insurance-app:v1.0
 ```
-
-#### View Logs
+**3. Launch the Container**
+Spin up the running instance, injecting your environment configurations and mapping the Streamlit port:
 
 ```bash
-# All services
-docker-compose logs -f
-
-# Specific service
-docker-compose logs -f app
-docker-compose logs -f neo4j
+docker run -d -p 8501:8501 --env-file .env --name insurance_live_app laxmanhuh/improved_insurance-app:v1.0
 ```
 
-#### Stop Services
+**4. Access the Application**
 
-```bash
-docker-compose down
-
-# Remove volumes (WARNING: deletes Neo4j data)
-docker-compose down -v
-```
-
----
+Open your browser and navigate to: http://localhost:8501
 
 ## Configuration
 

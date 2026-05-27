@@ -4,4 +4,3 @@ data/
 .vscode/ 
 .venv 
 .env
-.dockerignore
