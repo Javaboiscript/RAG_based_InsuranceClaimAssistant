@@ -13,6 +13,8 @@
   - [Prerequisites](#prerequisites)
   - [Local Setup](#local-setup)
   - [Docker Setup](#docker-setup)
+
+- [QUICK_RUN](#Docker Run Instead)
 - [Configuration](#configuration)
 - [Usage](#usage)
   - [Streamlit UI](#streamlit-ui)
@@ -168,7 +170,7 @@ uvicorn api_server:app --host 0.0.0.0 --port 8000
 
 ---
 
-### Docker Setup
+### Docker Run Instead
 
 You can run the application either as a quick standalone runtime container from Docker Hub or orchestrate all services locally using Docker Compose.
 
