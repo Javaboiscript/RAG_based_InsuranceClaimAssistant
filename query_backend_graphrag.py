@@ -264,6 +264,105 @@ IMPORTANT: Return ONLY valid JSON, no markdown, no extra text.
 # CLAIM DECISION WITH STRUCTURED OUTPUT
 # ============================================================================
 
+# def make_structured_decision(
+#     query: str,
+#     rephrased_query: str,
+#     entities: Dict[str, Any],
+#     retrieved_context: str,
+#     graph_context: Dict[str, Any],
+#     llm: ChatGoogleGenerativeAI
+# ) -> Dict[str, Any]:
+#     """
+#     Generate a structured claim decision using Gemini 2.5 Flash's JSON mode.
+    
+#     This enforces the ClaimDecision schema, ensuring we get properly formatted
+#     decisions with all required fields.
+#     """
+#     try:
+#         # Create structured output parser for decisions
+#         parser = JsonOutputParser(pydantic_object=ClaimDecision)
+        
+#         # Build decision prompt with all context
+#         decision_prompt = PromptTemplate(
+#             template="""You are an expert **Insurance Claim Decision System**.
+
+# **Query Details:**
+# - Original Query: {user_query}
+# - Rephrased Query: {rephrased_query}
+# - Extracted Entities: Age={age}, Procedure={procedure}, Location={location}, Duration={duration_days} days
+
+# **Policy Context (Retrieved Clauses):**
+# {retrieved_context}
+
+# **Graph Context (Entity Relationships):**
+# {graph_context}
+
+# ---
+
+# **Your Task:**
+# Analyze the claim against the policy clauses and make a decision.
+
+# Decision Requirements:
+# 1. claim_status: Must be exactly 'Approved', 'Denied', or 'Conditional'
+# 2. confidence_score: Your confidence (0.0 to 1.0) based on clause clarity
+# 3. primary_reason: The main clause supporting your decision (quote exact clause reference)
+# 4. supporting_clauses: List of other relevant clause references
+# 5. payout_amount: Extract or estimate payout from policy, or 'Not specified'
+# 6. explanation: Detailed reasoning with clause references
+
+# Return ONLY valid JSON matching the structure below, no markdown, no extra text:
+# {{
+#   "claim_status": "Approved|Denied|Conditional",
+#   "confidence_score": 0.85,
+#   "primary_reason": "Clause X.Y states...",
+#   "supporting_clauses": ["Clause A", "Clause B"],
+#   "payout_amount": "$XXX or Not specified",
+#   "explanation": "Detailed reasoning..."
+# }}
+# """,
+#             input_variables=[
+#                 "user_query",
+#                 "rephrased_query",
+#                 "age",
+#                 "procedure",
+#                 "location",
+#                 "duration_days",
+#                 "retrieved_context",
+#                 "graph_context"
+#             ]
+#         )
+        
+#         # Create chain with structured output
+#         decision_chain = decision_prompt | llm | parser
+        
+#         # Execute decision
+#         decision = decision_chain.invoke({
+#             "user_query": query,
+#             "rephrased_query": rephrased_query,
+#             "age": entities.get("age", "N/A"),
+#             "procedure": entities.get("procedure", "N/A"),
+#             "location": entities.get("location", "N/A"),
+#             "duration_days": entities.get("duration_days", "N/A"),
+#             "retrieved_context": retrieved_context[:3000],  # Limit context size
+#             "graph_context": json.dumps(graph_context, default=str)[:1000]  # Limit to prevent token overflow
+#         })
+        
+#         # Convert to dict
+#         return decision.dict() if hasattr(decision, 'dict') else decision
+    
+#     except Exception as e:
+#         print(f"Decision generation error: {e}")
+#         return {
+#             "claim_status": "Conditional",
+#             "confidence_score": 0.5,
+#             "primary_reason": "Unable to analyze fully",
+#             "supporting_clauses": [],
+#             "payout_amount": "Requires manual review",
+#             "explanation": f"Error during processing: {str(e)}"
+#         }
+
+# import json
+
 def make_structured_decision(
     query: str,
     rephrased_query: str,
@@ -274,9 +373,7 @@ def make_structured_decision(
 ) -> Dict[str, Any]:
     """
     Generate a structured claim decision using Gemini 2.5 Flash's JSON mode.
-    
-    This enforces the ClaimDecision schema, ensuring we get properly formatted
-    decisions with all required fields.
+    Optimized for natural, scenario-applied, non-robotic synthesis.
     """
     try:
         # Create structured output parser for decisions
@@ -284,40 +381,37 @@ def make_structured_decision(
         
         # Build decision prompt with all context
         decision_prompt = PromptTemplate(
-            template="""You are an expert **Insurance Claim Decision System**.
+            template="""You are an expert, empathetic **Insurance Claim Decision Specialist**. Your job is to evaluate whether a claim query is supported by the policy documentation.
 
 **Query Details:**
-- Original Query: {user_query}
-- Rephrased Query: {rephrased_query}
-- Extracted Entities: Age={age}, Procedure={procedure}, Location={location}, Duration={duration_days} days
+- Original Claim Query: {user_query}
+- Clarified Intent: {rephrased_query}
+- Extracted Scenario Variables: Age={age}, Procedure={procedure}, Location={location}, Duration={duration_days} days
 
-**Policy Context (Retrieved Clauses):**
+**Policy Document Text Fragments:**
 {retrieved_context}
 
-**Graph Context (Entity Relationships):**
+**Knowledge Graph Semantic Paths:**
 {graph_context}
 
 ---
 
-**Your Task:**
-Analyze the claim against the policy clauses and make a decision.
+### YOUR INSTRUCTIONS:
+Analyze the specific situation using both the exact policy rules and the connected entity graph paths. Formulate a professional judgment.
 
-Decision Requirements:
-1. claim_status: Must be exactly 'Approved', 'Denied', or 'Conditional'
-2. confidence_score: Your confidence (0.0 to 1.0) based on clause clarity
-3. primary_reason: The main clause supporting your decision (quote exact clause reference)
-4. supporting_clauses: List of other relevant clause references
-5. payout_amount: Extract or estimate payout from policy, or 'Not specified'
-6. explanation: Detailed reasoning with clause references
+When generating the fields below, adhere strictly to these professional tone rules:
+1. **No Logical Programmatic Blueprints:** Do NOT say things like "If conditions X, Y, and Z are provided...". Talk directly about the specific procedure, user details, and timelines provided in the query details.
+2. **Apply the Rules Directly:** Instead of lazily listing out the policy exclusions as a checklist, actively project them onto the user's situation. (e.g., instead of "The policy has a 30-day waiting period for illnesses," write: "Because the surgery occurred 20 days after policy inception, it falls within the 30-day waiting period exception clause.")
+3. **Be Definitive Yet Accessible:** Provide a smooth, authoritative narrative explanation. Write in clear, complete sentences like a helpful customer service lead, not an API validation schema.
 
-Return ONLY valid JSON matching the structure below, no markdown, no extra text:
+Return ONLY valid JSON matching the structure below, no markdown formatting wrappers, no extra conversational preamble:
 {{
   "claim_status": "Approved|Denied|Conditional",
-  "confidence_score": 0.85,
-  "primary_reason": "Clause X.Y states...",
-  "supporting_clauses": ["Clause A", "Clause B"],
-  "payout_amount": "$XXX or Not specified",
-  "explanation": "Detailed reasoning..."
+  "confidence_score": 0.95,
+  "primary_reason": "Provide a single-sentence direct reference to the core governing rule (e.g., 'Clause 4.2 explicitly limits pre-existing conditions within the initial 90 days').",
+  "supporting_clauses": ["List explicit clause headers or tags used here"],
+  "payout_amount": "$XXX, Co-pay percentage, or 'Not explicitly stated in provided fragments'",
+  "explanation": "Write a highly conversational, fluid paragraph directly synthesizing the facts. Explicitly explain exactly how the timelines, medical definitions, and conditions impact their situation, addressing them as an applicant."
 }}
 """,
             input_variables=[
@@ -360,7 +454,6 @@ Return ONLY valid JSON matching the structure below, no markdown, no extra text:
             "payout_amount": "Requires manual review",
             "explanation": f"Error during processing: {str(e)}"
         }
-
 # ============================================================================
 # MAIN QUERY PROCESSING FUNCTION
 # ============================================================================
@@ -384,11 +477,13 @@ def process_user_query_graphrag(
     try:
         # ========== STEP 1: REPHRASE QUERY ==========
         rephrase_prompt = PromptTemplate.from_template(
-            """You are a helpful assistant that rewrites unclear insurance queries into clear, specific questions.
+            """You are an internal analytical assistant. Your job is to translate a raw user insurance query into a search-optimized query for a Vector and Graph database. 
+
+CRITICAL: Do NOT ask the user for more information, do NOT create a checklist of missing parameters, and do NOT turn this into a conditional questionnaire. Instead, identify the core medical/legal event and the timeline facts already provided, and frame it as a direct lookup question.
 
 Original Query: "{user_query}"
 
-Rewritten Query:"""
+Optimized Database Search Query:"""
         )
         rephrase_chain = LLMChain(llm=llm, prompt=rephrase_prompt)
         rephrased_query = rephrase_chain.run({"user_query": raw_query}).strip()

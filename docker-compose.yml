@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  # Neo4j Graph Database
+  neo4j:
+    image: neo4j:5.15-enterprise
+    container_name: insurance-neo4j
+    environment:
+      NEO4J_AUTH: neo4j/your_secure_password
+      NEO4J_PLUGINS: '["apoc"]'
+    ports:
+      - "7474:7474"  # HTTP
+      - "7687:7687"  # Bolt
+    volumes:
+      - neo4j_data:/var/lib/neo4j/data
+      - neo4j_logs:/var/lib/neo4j/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7474/db/neo4j/info/server/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Insurance Claim Assistant Application
+  app:
+    build: .
+    container_name: insurance-app
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: your_secure_password
+      NEO4J_DATABASE: neo4j
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      HUGGINGFACEHUB_API_TOKEN: ${HUGGINGFACEHUB_API_TOKEN}
+    ports:
+      - "8501:8501"  # Streamlit UI
+      - "8000:8000"  # FastAPI backend
+    volumes:
+      - ./data:/app/data
+      - ./module:/app/module
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    command: streamlit run app.py
+
+  # Optional: FastAPI backend service (if running separately)
+  api:
+    build: .
+    container_name: insurance-api
+    environment:
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USERNAME: neo4j
+      NEO4J_PASSWORD: your_secure_password
+      NEO4J_DATABASE: neo4j
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY}
+      HUGGINGFACEHUB_API_TOKEN: ${HUGGINGFACEHUB_API_TOKEN}
+    ports:
+      - "8000:8000"
+    depends_on:
+      neo4j:
+        condition: service_healthy
+    command: uvicorn api_server:app --host 0.0.0.0 --port 8000
+    profiles:
+      - api
+
+volumes:
+  neo4j_data:
+  neo4j_logs:

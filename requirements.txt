@@ -1,0 +1,49 @@
+# ============================================================================
+# INSURANCE CLAIM ASSISTANT - HYBRID GRAPHRAG REQUIREMENTS
+# ============================================================================
+# Python 3.11+ required
+# Install with: pip install -r requirements.txt
+
+# ============================================================================
+# CORE FRAMEWORKS
+# ============================================================================
+streamlit>=1.28.0              # Web UI framework
+python-dotenv>=1.0.0          # Environment variable management
+fastapi>=0.104.0              # REST API framework
+uvicorn[standard]>=0.24.0     # ASGI server for FastAPI
+
+# ============================================================================
+# DOCUMENT PROCESSING
+# ============================================================================
+PyPDF2>=3.0.1                 # PDF text extraction
+pdfplumber>=0.10.0            # Advanced PDF parsing
+python-docx>=0.8.11           # DOCX file support
+email-validator>=1.3.0        # Email validation
+
+# ============================================================================
+# LLM & EMBEDDING MODELS
+# ============================================================================
+langchain>=0.1.0              # LLM orchestration framework
+langchain-core>=0.1.0         # Core LangChain utilities
+langchain-google-genai>=0.0.8 # Google Gemini 2.5 Flash support
+langchain-neo4j>=0.1.0        # Neo4j integration for LangChain
+langchain-community>=0.0.9    # Community LangChain integrations
+langchain-huggingface>=0.0.30 # HuggingFace embeddings integration
+
+# ============================================================================
+# GRAPH DATABASE
+# ============================================================================
+neo4j>=5.15.0                 # Neo4j Python driver
+
+# ============================================================================
+# NLP & TEXT PROCESSING
+# ============================================================================
+rank-bm25>=0.2.2              # BM25 ranking for hybrid retrieval
+pydantic>=2.0.0               # Data validation and JSON schema
+scikit-learn>=1.3.0           # Machine learning utilities
+
+# ============================================================================
+# OPTIONAL BUT RECOMMENDED
+# ============================================================================
+requests>=2.31.0              # HTTP client library
+aiohttp>=3.9.0                # Async HTTP client

@@ -1,12 +1,231 @@
-# 🎯 Hybrid GraphRAG Implementation - Complete Summary
+# 🎯 Hybrid GraphRAG Implementation - Complete Architecture
 
-## ✅ What Was Delivered
+## Overview
 
-Your Insurance Claim Assistant has been completely upgraded from **FAISS-based RAG** to a **Hybrid GraphRAG** architecture. This document summarizes all changes and provides implementation details.
+The Insurance Claim Assistant implements a **Hybrid GraphRAG (Graph Retrieval-Augmented Generation)** architecture combining Neo4j knowledge graphs with Google Gemini 2.5 Flash for intelligent, auditable insurance claim processing.
 
 ---
 
-## 📋 Files Modified & Created
+## 🏗️ Complete System Pipeline
+
+### End-to-End Data Flow with Tool Stack
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│                    INSURANCE CLAIM ASSISTANT PIPELINE                     │
+└──────────────────────────────────────────────────────────────────────────┘
+
+STAGE 1: DOCUMENT INGESTION & PROCESSING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  PDF Files (Insurance Policies)
+         ↓
+  ┌──────────────────────────────────┐
+  │ PyPDF2 / pdfplumber              │  Extract raw text & metadata
+  │ (PDF Extraction & Parsing)        │  from policy documents
+  └──────────────────────────────────┘
+         ↓
+  ┌──────────────────────────────────┐
+  │ LangChain Text Splitter          │  Split into 500-token chunks
+  │ (Document Chunking)              │  with 100-token overlap
+  └──────────────────────────────────┘
+         ↓
+
+
+STAGE 2: KNOWLEDGE GRAPH CONSTRUCTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Document Chunks
+         ↓
+  ┌──────────────────────────────────────────┐
+  │ Google Gemini 2.5 Flash LLM              │  LLMGraphTransformer:
+  │ (Entity & Relationship Extraction)        │  Extract structured entities
+  │                                           │  & relationships from text
+  └──────────────────────────────────────────┘
+         ↓
+  Extracted Entities & Relations
+         ↓
+  ┌──────────────────────────────────────────┐
+  │ Neo4j Graph Database                     │  Store entities as nodes
+  │ (Knowledge Graph Storage)                 │  Store relationships as edges
+  └──────────────────────────────────────────┘
+         ↓
+
+
+STAGE 3: EMBEDDING & VECTOR INDEXING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Document Chunks
+         ↓
+  ┌──────────────────────────────────────────┐
+  │ HuggingFace Inference API                │  Generate semantic embeddings
+  │ (all-MiniLM-L6-v2 model)                 │  for dense vector retrieval
+  └──────────────────────────────────────────┘
+         ↓
+  ┌──────────────────────────────────────────┐
+  │ Neo4j Vector Index                        │  Store vectors in Neo4j
+  │ (Hybrid Vector + Graph Storage)           │  Unified data structure
+  └──────────────────────────────────────────┘
+         ↓
+
+
+STAGE 4: QUERY PROCESSING & RETRIEVAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  User Query
+  "Is hernia surgery covered 20 days after policy purchase?"
+         ↓
+  ┌──────────────────────────────────────────┐
+  │ LangChain Query Rewriter                 │  Normalize and rephrase
+  │ + Google Gemini 2.5 Flash                │  query for better matching
+  └──────────────────────────────────────────┘
+         ↓
+  Improved Query
+         ↓
+  ┌─────────────────────────────────────────────────────────┐
+  │              HYBRID RETRIEVAL ENGINE                     │
+  ├─────────────────────────────────────────────────────────┤
+  │                                                          │
+  │  PHASE 1: Vector Search (Semantic Matching)             │
+  │  ┌──────────────────────────────────────┐               │
+  │  │ HuggingFace Embeddings               │               │
+  │  │ (Generate query vector)               │  Top-3 most  │
+  │  └──────────────────────────────────────┘  similar docs │
+  │            ↓                                             │
+  │  ┌──────────────────────────────────────┐               │
+  │  │ Cosine Similarity Search             │               │
+  │  │ (Neo4j Vector Index)                 │               │
+  │  └──────────────────────────────────────┘               │
+  │            ↓                                             │
+  │       [Doc1, Doc2, Doc3]                                │
+  │                                                          │
+  │  PHASE 2: Graph Traversal (Relationship Expansion)      │
+  │  ┌──────────────────────────────────────┐               │
+  │  │ Cypher Queries (Neo4j)               │  2-hop graph  │
+  │  │ MATCH (chunk)-[r]-(entity)-[r2]-()   │  traversal    │
+  │  └──────────────────────────────────────┘               │
+  │            ↓                                             │
+  │       [Doc4, Doc5, Doc6, ...]                           │
+  │                                                          │
+  │  PHASE 3: BM25 Ranking (Keyword Boosting)               │
+  │  ┌──────────────────────────────────────┐               │
+  │  │ rank-bm25 Library                    │  Re-rank all  │
+  │  │ (TF-IDF based ranking)               │  candidates   │
+  │  └──────────────────────────────────────┘               │
+  │            ↓                                             │
+  │       [Ranked Doc1, Ranked Doc2, ...]                   │
+  │                                                          │
+  │  PHASE 4: Entity Extraction & Matching                  │
+  │  ┌──────────────────────────────────────┐               │
+  │  │ Google Gemini 2.5 Flash              │  Extract:     │
+  │  │ (Structured Entity Extraction)        │  - age        │
+  │  │ (Pydantic Models)                    │  - procedure  │
+  │  └──────────────────────────────────────┘  - location   │
+  │            ↓                                  - duration  │
+  │       {age, procedure, location, days}                  │
+  │                                                          │
+  │  ✅ OUTPUT: Comprehensive Context                       │
+  │  [Top-ranked chunks + graph relationships + metadata]   │
+  │                                                          │
+  └─────────────────────────────────────────────────────────┘
+         ↓
+
+
+STAGE 5: DECISION MAKING & STRUCTURED OUTPUT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  Retrieved Context + Extracted Entities
+         ↓
+  ┌──────────────────────────────────────────────────┐
+  │ Google Gemini 2.5 Flash LLM                      │
+  │ (Advanced Reasoning Model)                        │
+  │                                                   │
+  │ Input:                                            │
+  │  - Rephrased query                               │
+  │  - Extracted entities (structured)                │
+  │  - Top-ranked policy clauses                      │
+  │  - Knowledge graph relationships                  │
+  │  - Pydantic schema for output                     │
+  │                                                   │
+  │ Processing:                                       │
+  │  - Reason about eligibility                       │
+  │  - Match against policy terms                     │
+  │  - Calculate confidence score                     │
+  │  - Enforce JSON schema compliance                 │
+  │                                                   │
+  └──────────────────────────────────────────────────┘
+         ↓
+  ┌──────────────────────────────────────────────────┐
+  │ Pydantic JSON Schema Validation                   │
+  │ (ClaimDecision Model)                             │
+  │                                                   │
+  │ Fields:                                           │
+  │  ✓ claim_status: "Approved|Denied|Conditional"   │
+  │  ✓ confidence_score: 0.0-1.0                      │
+  │  ✓ primary_reason: quoted clause                  │
+  │  ✓ supporting_clauses: [list]                     │
+  │  ✓ payout_amount: monetary value                  │
+  │  ✓ explanation: detailed reasoning               │
+  │                                                   │
+  └──────────────────────────────────────────────────┘
+         ↓
+
+
+STAGE 6: DELIVERY & PRESENTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ┌─────────────────────────────────────┐
+  │   Streamlit Web Interface            │  Interactive UI for
+  │   (User-friendly dashboard)          │  claim processing & review
+  └─────────────────────────────────────┘
+           OR
+  ┌─────────────────────────────────────┐
+  │   FastAPI REST API                   │  JSON API endpoint
+  │   (System integration endpoint)       │  for programmatic access
+  └─────────────────────────────────────┘
+         ↓
+  Final Output: Structured Claim Decision with Full Traceability
+  {
+    "claim_status": "Approved",
+    "confidence_score": 0.92,
+    "primary_reason": "Section 3.2: Surgical procedures covered",
+    "supporting_clauses": ["Section 3.2(b)", "Clause 4.1"],
+    "payout_amount": "$5,000",
+    "explanation": "Claim approved. Hernia surgery is eligible...",
+    "source_documents": ["policy_001.pdf", ...],
+    "retrieved_clauses": [...]
+  }
+```
+
+---
+
+## 📊 Tool Stack Summary
+
+| Stage | Tool/Library | Function | Purpose |
+|-------|--------------|----------|---------|
+| **Ingestion** | PyPDF2, pdfplumber | PDF parsing | Extract text from policy documents |
+| **Chunking** | LangChain TextSplitter | Document splitting | Create 500-token chunks with overlap |
+| **Knowledge Graph** | Gemini 2.5 Flash + LLMGraphTransformer | Entity extraction | Build structured entity-relationship graph |
+| **Storage (Graph)** | Neo4j 5.15+ | Graph database | Persistent storage of entities & relationships |
+| **Embeddings** | HuggingFace (all-MiniLM-L6-v2) | Vector generation | Create semantic embeddings for documents |
+| **Storage (Vector)** | Neo4j Vector Index | Vector indexing | Store and index embeddings in Neo4j |
+| **Vector Search** | Neo4j Similarity Search | Semantic retrieval | Find similar chunks based on embeddings |
+| **Graph Traversal** | Cypher (Neo4j) | Relationship queries | Navigate entity relationships in graph |
+| **Ranking** | rank-bm25 | BM25 algorithm | Rank documents by keyword relevance |
+| **Query Processing** | LangChain + Gemini | Query rewriting | Improve query formulation |
+| **Entity Extraction** | Gemini 2.5 Flash | Structured extraction | Extract entities with guaranteed JSON schema |
+| **Decision Making** | Gemini 2.5 Flash | LLM reasoning | Intelligent claim analysis & decisions |
+| **Output Validation** | Pydantic | Schema enforcement | Guarantee valid JSON structure |
+| **Frontend** | Streamlit | Web framework | Interactive user interface |
+| **API** | FastAPI + Uvicorn | REST API | System integration endpoint |
+| **Containerization** | Docker + Docker Compose | Deployment | Production-ready container setup |
+
+---
+
+## 📋 Files & Components
+
+### Core Application Files
+
 
 ### Modified Files
 1. **`app.py`** (Complete Rewrite)
@@ -50,21 +269,8 @@ Your Insurance Claim Assistant has been completely upgraded from **FAISS-based R
 ---
 
 ## 🏗️ Architecture Overview
-
-### Before: FAISS Vector-Only RAG
-```
-PDFs → Chunks → HuggingFace Embeddings → FAISS Index
-                                           ↓
-                                   Vector Similarity Search
-                                           ↓
-                                    Top-K Chunks
-                                           ↓
-                                  Mixtral-8x7B LLM
-                                           ↓
-                              Regex Parsing of Text Output
-```
-
-### After: Hybrid GraphRAG (Neo4j + Gemini 2.5 Flash)
+`
+###  Hybrid GraphRAG (Neo4j + Gemini 2.5 Flash)
 ```
 PDFs → Chunks → Gemini 2.5 Flash LLMGraphTransformer
                          ↓

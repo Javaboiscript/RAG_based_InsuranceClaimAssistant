@@ -2,4 +2,6 @@ __pycache__/
 insurance/ 
 data/ 
 .vscode/ 
-.env 
+.venv 
+.env
+.dockerignore
