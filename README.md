@@ -14,7 +14,7 @@
   - [Local Setup](#local-setup)
   - [Docker Setup](#docker-setup)
 
-- [QUICK_RUN](#Docker Run Instead)
+- [QUICK_RUN](#Docker-Run-Instead)
 - [Configuration](#configuration)
 - [Usage](#usage)
   - [Streamlit UI](#streamlit-ui)
